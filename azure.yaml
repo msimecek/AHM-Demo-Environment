@@ -1,0 +1,14 @@
+# yaml-language-server: $schema=https://aka.ms/azure.yaml.json
+name: expenseflow
+infra:
+  provider: bicep
+  path: src/infra
+  module: main.subscription
+workflows:
+  up:
+    steps:
+      - azd: hooks run postdeploy
+hooks:
+  postdeploy:
+    shell: pwsh
+    run: ./scripts/Deploy-Azd.ps1

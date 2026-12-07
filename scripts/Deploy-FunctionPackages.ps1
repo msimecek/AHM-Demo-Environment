@@ -75,6 +75,23 @@ function Assert-ScmEndpointAvailable {
     return $appId
 }
 
+function New-FunctionPackage {
+    param(
+        [Parameter(Mandatory = $true)]
+        [string] $PublishPath,
+
+        [Parameter(Mandatory = $true)]
+        [string] $ZipPath
+    )
+
+    if (Test-Path -LiteralPath $ZipPath) {
+        Remove-Item -LiteralPath $ZipPath -Force
+    }
+
+    # Compress-Archive omits hidden files, including required .azurefunctions dependencies.
+    [System.IO.Compression.ZipFile]::CreateFromDirectory($PublishPath, $ZipPath)
+}
+
 function Assert-FunctionPackage {
     param(
         [Parameter(Mandatory = $true)]
@@ -92,6 +109,10 @@ function Assert-FunctionPackage {
     try {
         if ($null -eq $archive.GetEntry('host.json')) {
             throw "Package '$Path' must contain host.json at the ZIP root."
+        }
+
+        if (-not ($archive.Entries | Where-Object { $_.FullName.StartsWith('.azurefunctions/') -and -not $_.FullName.EndsWith('/') } | Select-Object -First 1)) {
+            throw "Package '$Path' must contain the .azurefunctions directory and its dependencies at the ZIP root."
         }
 
         $metadataEntry = $archive.GetEntry('functions.metadata')
@@ -344,7 +365,7 @@ if (-not $SkipBuild) {
         }
         dotnet publish $app.Project --configuration $Configuration --output $publishPath --nologo --verbosity minimal
         Assert-NativeCommandSucceeded "$($app.ArtifactName) publish"
-        Compress-Archive -Path "$publishPath\*" -DestinationPath $zipPath -Force
+        New-FunctionPackage -PublishPath $publishPath -ZipPath $zipPath
         $app.ZipPath = $zipPath
     }
 }
@@ -379,7 +400,7 @@ foreach ($app in $apps) {
                 -DeploymentVersion $DeploymentVersion `
                 -DeploymentRollout $DeploymentRollout `
                 -Description $DeploymentAnnotationDescription `
-                -AccessToken $managementAccessToken
+                -AccessToken (Get-ManagementAccessToken)
         }
     }
 }

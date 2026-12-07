@@ -18,6 +18,7 @@ Thumbs.db
 logs/
 
 # Azure/Bicep
+.azure/
 src/infra/main.subscription.bicepparam
 *.parameters.local.json
 *.bicepparam.local

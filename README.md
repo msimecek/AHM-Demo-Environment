@@ -33,7 +33,31 @@ To build the same health model by hand during a live demo, use [docs/Manual-Mode
 - The deploying identity (typically end user - you) must have ARM rights to deploy the infrastructure and Function App code. Package deployment does not require Storage data-plane permissions for this identity.
 - If running from a dev machine while `restrictNetworkAccess = true`, add the machine's **outbound public IP to the deployment parameters**.
 
-### Deploy infrastructure
+### One-command deployment with Azure Developer CLI
+
+Install [Azure Developer CLI (`azd`)](https://learn.microsoft.com/azure/developer/azure-developer-cli/install-azd) in addition to the prerequisites above. Sign in to both CLIs, then create an environment:
+
+```powershell
+az login
+azd auth login
+azd env new my-demo
+```
+
+For deployment from a public network, allow your machine's actual outbound public IPv4 address before deploying:
+
+```powershell
+azd env set AZURE_DEPLOYMENT_CLIENT_IP_RANGES "<your-outbound-public-ip>/32"
+```
+
+Then deploy infrastructure and all three Function Apps with:
+
+```powershell
+azd up
+```
+
+Only `azd up` is supported by this integration. Use the manual scripts for separate deployment steps and manage resource cleanup manually; do not rely on `azd down`.
+
+### Deploy infrastructure manually
 Copy the example deployment parameters to a local parameter file before deploying, then set the target resource group, Azure region, deployment client IP ranges, and network access flags for your environment.
 
 The subscription template **creates the target resource group** if it does not exist. If the resource group already exists, it must be in the same Azure region as the `location` configured for that deployment.
@@ -62,7 +86,7 @@ To reuse already-built packages from `%TEMP%\expenseflow-function-packages`:
 .\scripts\Deploy-FunctionPackages.ps1 -ResourceGroupName <resource-group-name> -SkipBuild
 ```
 
-The script discovers the Function App names, checks that all SCM endpoints are reachable, builds all three apps, and validates each ZIP before deployment. Each package must contain `host.json` and the expected compiled function metadata at the ZIP root. `-SkipBuild` skips publishing, but still validates the existing packages.
+The script discovers the apps, checks SCM connectivity, and builds and validates deployment ZIPs, including required `.azurefunctions` dependencies. `-SkipBuild` reuses existing packages but still validates them.
 
 Azure CLI deploys the packages and handles trigger synchronization. Packages deploy in dependency order: OCR, Worker, then BFF. This prevents first-deployment keep-alive traffic from reaching an undeployed OCR Function. The script checks that each app is running and that its expected functions are registered and enabled. It waits up to 50 seconds for these checks before reporting a validation failure. Health Model annotations are added only after an app passes deployment validation.
 

@@ -3,7 +3,8 @@ param(
     [string] $TemplateFile = (Join-Path $PSScriptRoot '..\src\infra\main.subscription.bicep'),
     [string] $ParametersFile = (Join-Path $PSScriptRoot '..\src\infra\main.subscription.bicepparam'),
     [string] $InfraDeploymentName = 'expenseflow-demo-infra',
-    [string] $KeysDeploymentName = 'expenseflow-demo-keys'
+    [string] $KeysDeploymentName = 'expenseflow-demo-keys',
+    [string] $HealthModelDetailsMapPath = (Join-Path $PSScriptRoot '..\.deployment\health-model-details.json')
 )
 
 $ErrorActionPreference = 'Stop'
@@ -61,7 +62,8 @@ if ($resourceGroupNames.Count -ne 1) {
 
 & (Join-Path $PSScriptRoot 'Discover-HealthModelDeploymentAnnotations.ps1') `
     -ResourceGroupName $resourceGroupNames[0] `
-    -SubscriptionDeploymentName $KeysDeploymentName
+    -SubscriptionDeploymentName $KeysDeploymentName `
+    -OutputPath $HealthModelDetailsMapPath
 
 Write-Host 'Infrastructure deployment complete.'
 Write-Host "Resource group: $($resourceGroupNames[0])"
